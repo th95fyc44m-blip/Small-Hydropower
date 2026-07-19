@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全流域解密：水流魔法陣</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:        #FFF8EC;
+    --bg-2:      #EAF7FF;
+    --ink:       #2B2140;
+    --ink-soft:  #6C6483;
+
+    --blue:      #1E9BE0;
+    --blue-soft: #DFF3FF;
+    --orange:    #FF9F45;
+    --orange-soft:#FFEFD9;
+    --purple:    #7C5CFF;
+    --purple-soft:#EDE7FF;
+    --green:     #2FCB7F;
+    --green-soft:#E3FBED;
+    --pink:      #FF6FA5;
+
+    --sans: 'Noto Sans TC', sans-serif;
+    --round: 'Fredoka', 'Noto Sans TC', sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(600px 340px at 8% 4%, var(--blue-soft) 0%, transparent 70%),
+      radial-gradient(560px 320px at 96% 10%, var(--orange-soft) 0%, transparent 70%),
+      radial-gradient(700px 420px at 50% 100%, var(--green-soft) 0%, transparent 70%),
+      var(--bg);
+    line-height:1.8;
+    overflow-x:hidden;
+  }
+
+  a{color:var(--blue); text-decoration:none;}
+
+  ::selection{background:var(--purple); color:#fff;}
+
+  .wrap{max-width:920px; margin:0 auto; padding:0 24px;}
+
+  h1,h2,h3{font-family:var(--sans); font-weight:900; margin:0; letter-spacing:.01em;}
+
+  .eyebrow{
+    font-family:var(--round);
+    font-weight:600;
+    letter-spacing:.06em;
+    font-size:.8rem;
+    color:var(--purple);
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--purple-soft);
+    padding:6px 16px;
+    border-radius:999px;
+  }
+  .eyebrow .dot{width:7px; height:7px; border-radius:50%; background:var(--purple);}
+
+  :focus-visible{outline:3px solid var(--purple); outline-offset:3px; border-radius:6px;}
+
+  /* ---------- floating decorative blobs ---------- */
+  .blob{
+    position:absolute;
+    border-radius:50%;
+    opacity:.5;
+    animation:float 9s ease-in-out 3;
+    animation-fill-mode:forwards;
+    pointer-events:none;
+  }
+  @keyframes float{
+    0%,100%{ transform:translateY(0); }
+    50%{ transform:translateY(-14px); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .blob, .quad, .ring-outer, .ring-ticks, .wiggle{ animation:none !important; }
+  }
+
+  /* ---------- icon sprite defs ---------- */
+  .icon{width:1em; height:1em; display:inline-block;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    padding:80px 0 40px;
+    text-align:center;
+    overflow:hidden;
+  }
+  .hero .wrap{position:relative; z-index:2;}
+  .hero-title{
+    font-size:clamp(1.9rem, 4.6vw, 3rem);
+    line-height:1.4;
+  }
+  .hero-title .accent{
+    color:var(--blue);
+    position:relative;
+    display:inline-block;
+  }
+  .hero-title .accent2{ color:var(--pink); }
+  .hero-sub{
+    margin-top:16px;
+    color:var(--ink-soft);
+    font-size:1.05rem;
+    max-width:560px;
+    margin-left:auto; margin-right:auto;
+  }
+
+  .circle-stage{
+    position:relative;
+    width:min(80vw, 420px);
+    height:min(80vw, 420px);
+    margin:48px auto 6px;
+  }
+  .circle-stage svg{width:100%; height:100%; display:block; overflow:visible;}
+  .ring-outer{
+    fill:none; stroke:#D9CCFF; stroke-width:2; stroke-dasharray:1 14; stroke-linecap:round;
+    transform-origin:200px 200px;
+    animation:spin 40s linear 2;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .quad{
+    cursor:pointer;
+    transform-origin:200px 200px;
+    transition:transform .25s ease, filter .25s ease;
+  }
+  .quad:hover, .quad:focus-visible{ transform:scale(1.05); filter:brightness(1.05); }
+  .quad path.bg{ stroke:#fff; stroke-width:4; }
+
+  .quad-label{
+    font-family:var(--round); font-weight:600;
+    fill:var(--ink);
+    font-size:13px;
+  }
+  .quad .icon-badge{
+    filter:drop-shadow(0 4px 6px rgba(43,33,64,.18));
+  }
+
+  .core-circle{fill:#fff; stroke:#fff; filter:drop-shadow(0 6px 14px rgba(124,92,255,.25));}
+  .core-text{
+    font-family:var(--sans); font-weight:900;
+    fill:var(--ink);
+    font-size:16px;
+    text-anchor:middle;
+  }
+
+  .hero-hint{
+    margin-top:6px;
+    font-family:var(--round);
+    font-size:.82rem;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- section shell ---------- */
+  section.puzzle{ padding:64px 0 6px; position:relative; }
+
+  .divider-wave{
+    display:block;
+    width:100%;
+    height:34px;
+    margin:56px 0 0;
+  }
+
+  .puzzle-head{ display:flex; align-items:center; gap:18px; margin-bottom:6px; }
+  .puzzle-icon{
+    flex:none;
+    width:68px; height:68px;
+    border-radius:22px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:36px;
+    box-shadow:0 8px 0 rgba(0,0,0,.06);
+    transform:rotate(-4deg);
+  }
+  .puzzle--water .puzzle-icon{ background:var(--blue-soft); }
+  .puzzle--drop  .puzzle-icon{ background:var(--orange-soft); }
+  .puzzle--gear  .puzzle-icon{ background:var(--purple-soft); }
+  .puzzle--eco   .puzzle-icon{ background:var(--green-soft); }
+
+  .puzzle-num{
+    font-family:var(--round); font-weight:600;
+    color:var(--ink-soft);
+    font-size:.8rem;
+  }
+  .puzzle-title{ font-size:clamp(1.35rem, 3vw, 1.75rem); margin-top:2px; }
+  .puzzle-intro{ color:var(--ink-soft); max-width:660px; margin:16px 0 26px; }
+
+  /* ---------- fact cards ---------- */
+  .fact-grid{ display:grid; gap:16px; }
+  .fact{
+    position:relative;
+    background:#fff;
+    border-radius:20px;
+    padding:22px 24px;
+    border:3px solid var(--card-color, var(--blue));
+    box-shadow:6px 6px 0 var(--card-shadow, var(--blue-soft));
+  }
+  .puzzle--water .fact{ --card-color:var(--blue); --card-shadow:var(--blue-soft); }
+  .puzzle--drop  .fact{ --card-color:var(--orange); --card-shadow:var(--orange-soft); }
+  .puzzle--gear  .fact{ --card-color:var(--purple); --card-shadow:var(--purple-soft); }
+  .puzzle--eco   .fact{ --card-color:var(--green); --card-shadow:var(--green-soft); }
+
+  .fact h3{
+    font-family:var(--sans); font-weight:900; font-size:1.02rem;
+    margin-bottom:8px;
+    color:var(--card-color, var(--ink));
+  }
+  .fact p{ margin:0; color:var(--ink); }
+
+  b, strong{
+    color:#fff;
+    font-weight:700;
+    background:var(--card-color, var(--purple));
+    padding:1px 6px;
+    border-radius:6px;
+    box-decoration-break:clone;
+    -webkit-box-decoration-break:clone;
+  }
+
+  /* ---------- stat strip ---------- */
+  .stat-strip{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:14px;
+    margin:22px 0 26px;
+  }
+  .stat{
+    text-align:center;
+    padding:18px 10px;
+    border-radius:18px;
+    background:#fff;
+    border:3px solid #fff;
+    box-shadow:0 6px 18px rgba(43,33,64,.08);
+  }
+  .stat .num{
+    font-family:var(--round); font-weight:700;
+    font-size:1.5rem;
+    color:var(--purple);
+    display:block;
+  }
+  .stat .lbl{ font-size:.78rem; color:var(--ink-soft); margin-top:4px; display:block; }
+
+  /* ---------- toggle / reveal ---------- */
+  details.reveal{
+    margin-top:16px;
+    border:3px dashed var(--card-color, var(--purple));
+    border-radius:18px;
+    padding:16px 22px;
+    background:#fffdf7;
+  }
+  details.reveal summary{
+    cursor:pointer;
+    list-style:none;
+    font-family:var(--round); font-weight:600;
+    font-size:.92rem;
+    color:var(--card-color, var(--purple));
+    display:flex; align-items:center; gap:10px;
+  }
+  details.reveal summary::-webkit-details-marker{display:none;}
+  details.reveal summary::before{
+    content:"🔎";
+    font-size:.9rem;
+    transition:transform .2s ease;
+  }
+  details.reveal[open] summary::before{ transform:rotate(-14deg) scale(1.15); }
+  details.reveal .answer{
+    margin-top:12px; padding-top:12px;
+    border-top:2px dotted #eee2c9;
+    color:var(--ink);
+  }
+  details.reveal .answer .tag{
+    font-family:var(--round); font-weight:600;
+    font-size:.72rem; color:var(--pink);
+    display:block; margin-bottom:6px;
+  }
+
+  /* ---------- citation ---------- */
+  blockquote.cite{
+    margin:22px 0 0;
+    padding:14px 20px;
+    background:#fff;
+    border-radius:16px;
+    border:2px solid #f1ecd8;
+    font-size:.85rem;
+    color:var(--ink-soft);
+  }
+  blockquote.cite b{ background:none; color:var(--pink); padding:0; }
+
+  /* ---------- turbine picker ---------- */
+  .turbine-picker{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-top:18px;
+  }
+  @media (max-width:560px){ .turbine-picker{grid-template-columns:1fr;} }
+  .turbine-card{
+    border-radius:20px;
+    padding:20px;
+    background:#fff;
+    border:3px solid var(--purple);
+    box-shadow:6px 6px 0 var(--purple-soft);
+  }
+  .turbine-card .t-name{
+    font-family:var(--round); font-weight:600;
+    color:var(--purple);
+    font-size:.8rem;
+    margin-bottom:8px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .turbine-card p{ margin:0; font-size:.94rem; }
+
+  /* ---------- summary ---------- */
+  .summary-card{
+    text-align:center;
+    padding:50px 30px;
+    border-radius:28px;
+    background:linear-gradient(135deg, var(--blue-soft), var(--purple-soft) 50%, var(--green-soft));
+    margin:60px 0 20px;
+  }
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top:20px;
+    padding:40px 0 60px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:.85rem;
+  }
+  footer .glyphs{ display:flex; justify-content:center; gap:18px; margin-bottom:12px; }
+  footer .glyphs .icon{ width:30px; height:30px; }
+</style>
+</head>
+<body>
+
+<!-- ============ ICON SPRITE (illustration style) ============ -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gradBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6EDBFF"/><stop offset="1" stop-color="#1E9BE0"/>
+    </linearGradient>
+    <linearGradient id="gradOrange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD166"/><stop offset="1" stop-color="#FF9F45"/>
+    </linearGradient>
+    <linearGradient id="gradPurple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B79CFF"/><stop offset="1" stop-color="#7C5CFF"/>
+    </linearGradient>
+    <linearGradient id="gradGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8CEFB0"/><stop offset="1" stop-color="#2FCB7F"/>
+    </linearGradient>
+  </defs>
+
+  <symbol id="icon-drop" viewBox="0 0 100 100">
+    <path d="M50 8C50 8 20 48 20 68a30 30 0 0 0 60 0C80 48 50 8 50 8Z" fill="url(#gradBlue)"/>
+    <ellipse cx="39" cy="62" rx="8" ry="13" fill="#ffffff" opacity=".35"/>
+  </symbol>
+
+  <symbol id="icon-mountain" viewBox="0 0 100 100">
+    <path d="M8 80 L36 32 L50 54 L64 24 L94 80 Z" fill="url(#gradOrange)"/>
+    <path d="M50 42 C55 56 55 64 49 80" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".55"/>
+    <circle cx="78" cy="20" r="9" fill="#FFE7A8"/>
+  </symbol>
+
+  <symbol id="icon-turbine" viewBox="0 0 100 100">
+    <g fill="url(#gradPurple)">
+      <rect x="44" y="6" width="12" height="36" rx="6"/>
+      <rect x="44" y="6" width="12" height="36" rx="6" transform="rotate(60 50 50)"/>
+      <rect x="44" y="6" width="12" height="36" rx="6" transform="rotate(120 50 50)"/>
+      <rect x="44" y="6" width="12" height="36" rx="6" transform="rotate(180 50 50)"/>
+      <rect x="44" y="6" width="12" height="36" rx="6" transform="rotate(240 50 50)"/>
+      <rect x="44" y="6" width="12" height="36" rx="6" transform="rotate(300 50 50)"/>
+    </g>
+    <circle cx="50" cy="50" r="15" fill="#fff"/>
+    <circle cx="50" cy="50" r="6" fill="url(#gradPurple)"/>
+  </symbol>
+
+  <symbol id="icon-fish" viewBox="0 0 100 100">
+    <path d="M74 50 L96 32 L96 68 Z" fill="url(#gradGreen)"/>
+    <ellipse cx="42" cy="50" rx="32" ry="21" fill="url(#gradGreen)"/>
+    <circle cx="24" cy="45" r="4.5" fill="#0B3B2E"/>
+    <path d="M18 58 Q42 72 62 58" stroke="#fff" stroke-width="3.5" fill="none" opacity=".45" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="blob" style="width:70px; height:70px; background:var(--blue); top:14%; left:6%; animation-delay:.2s;"></div>
+  <div class="blob" style="width:44px; height:44px; background:var(--pink); top:8%; right:10%; animation-delay:1.2s;"></div>
+  <div class="blob" style="width:54px; height:54px; background:var(--green); bottom:10%; left:12%; animation-delay:.6s;"></div>
+  <div class="blob" style="width:36px; height:36px; background:var(--orange); bottom:18%; right:8%; animation-delay:1.6s;"></div>
+
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span>科普冒險．全流域解密</span>
+    <h1 class="hero-title" style="margin-top:18px;">如何用四個科學拼圖<br>召喚現代<span class="accent">「水流</span><span class="accent2">魔法陣</span>」？</h1>
+    <p class="hero-sub">水從高山流向大海的路上，藏著一組能召喚電力的咒語。點開下面魔法陣的四個部位，收集拼圖，一起解開小水力發電的秘密！</p>
+
+    <div class="circle-stage">
+      <svg viewBox="0 0 400 400" role="img" aria-label="水流魔法陣，由水滴、落差、設備、生態四個拼圖組成">
+        <circle class="ring-outer" cx="200" cy="200" r="186"/>
+
+        <a href="#p1"><g class="quad" tabindex="0">
+          <path class="bg" d="M200,200 L200,20 A180,180 0 0,1 380,200 Z" fill="var(--blue-soft)"/>
+          <g class="icon-badge" transform="translate(258,86)"><use href="#icon-drop" width="56" height="56"/></g>
+          <text x="288" y="168" text-anchor="middle" class="quad-label">水滴</text>
+        </g></a>
+
+        <a href="#p2"><g class="quad" tabindex="0">
+          <path class="bg" d="M200,200 L380,200 A180,180 0 0,1 200,380 Z" fill="var(--orange-soft)"/>
+          <g class="icon-badge" transform="translate(258,262)"><use href="#icon-mountain" width="56" height="56"/></g>
+          <text x="288" y="344" text-anchor="middle" class="quad-label">落差</text>
+        </g></a>
+
+        <a href="#p3"><g class="quad" tabindex="0">
+          <path class="bg" d="M200,200 L200,380 A180,180 0 0,1 20,200 Z" fill="var(--purple-soft)"/>
+          <g class="icon-badge" transform="translate(86,262)"><use href="#icon-turbine" width="56" height="56"/></g>
+          <text x="112" y="344" text-anchor="middle" class="quad-label">設備</text>
+        </g></a>
+
+        <a href="#p4"><g class="quad" tabindex="0">
+          <path class="bg" d="M200,200 L20,200 A180,180 0 0,1 200,20 Z" fill="var(--green-soft)"/>
+          <g class="icon-badge" transform="translate(86,86)"><use href="#icon-fish" width="56" height="56"/></g>
+          <text x="112" y="168" text-anchor="middle" class="quad-label">生態</text>
+        </g></a>
+
+        <circle class="core-circle" cx="200" cy="200" r="56"/>
+        <text class="core-text" x="200" y="196">水流</text>
+        <text class="core-text" x="200" y="216">魔法陣</text>
+      </svg>
+    </div>
+    <p class="hero-hint">👆 點擊任一拼圖，跳到對應的解密段落</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 引言 ============ -->
+  <section style="padding:10px 0 0;">
+    <span class="eyebrow"><span class="dot"></span>引言</span>
+    <h2 class="puzzle-title" style="margin-top:14px;">為什麼我們需要小水力？</h2>
+    <p class="puzzle-intro" style="max-width:700px;">
+      在台灣邁向 2050 淨零排放的路上，綠色能源是關鍵拼圖。太陽能和風力發電很受歡迎，但太陽下山、風停下來的時候就無法發電。這時，<b style="--card-color:var(--purple)">小水力發電</b>就是最棒的電網守護者——不興建大型水庫、不破壞生態，利用生活周遭的水道、農田水圳或自來水管路，就能召喚出乾淨的電力。
+    </p>
+    <div class="stat-strip">
+      <div class="stat"><span class="num">24h</span><span class="lbl">只要水流不停，就能一直發電</span></div>
+      <div class="stat"><span class="num">基載</span><span class="lbl">電網中最穩定的電力角色</span></div>
+      <div class="stat"><span class="num">4片</span><span class="lbl">召喚電廠需要收集的科學拼圖</span></div>
+    </div>
+    <p class="puzzle-intro" style="max-width:700px;">現在，就讓我們沿著河流，翻開蓋出一座小水力電廠必須收集的四大科學拼圖吧！</p>
+  </section>
+
+  <!-- ============ 拼圖一：水滴 ============ -->
+  <section class="puzzle puzzle--water" id="p1">
+    <div class="puzzle-head">
+      <div class="puzzle-icon"><svg class="icon" viewBox="0 0 100 100" style="width:38px;height:38px;"><use href="#icon-drop"/></svg></div>
+      <div>
+        <div class="puzzle-num">拼圖 01 / 04 · 水源篇</div>
+        <h2 class="puzzle-title">水滴：穩定不乾涸的流量</h2>
+      </div>
+    </div>
+    <p class="puzzle-intro">要發電，首先要有源源不絕的水滴。每秒鐘流過水道某處的水總量，在科學上稱作<b style="--card-color:var(--blue)">流量</b>——流量越穩定，發電就越可靠。</p>
+
+    <div class="fact-grid">
+      <div class="fact">
+        <h3>💧 小水力的身分證</h3>
+        <p>在台灣，只要發電裝置容量<b style="--card-color:var(--blue)">未達 2 萬瓩（20MW）</b>，且不使用會抽水回頭的<b style="--card-color:var(--blue)">抽蓄方式</b>，就屬於小水力家族。</p>
+      </div>
+      <div class="fact">
+        <h3>🌱 不喝水的環保模範生</h3>
+        <p>水流魔法最酷的地方，就是它<b style="--card-color:var(--blue)">完全不消耗任何水資源，也完全不影響水質</b>，發完電的水還是一樣乾淨，會百分之百排回下游河道。只要水流不停，就能一天 24 小時持續運轉，是電網中的重要<b style="--card-color:var(--blue)">基載電力</b>。</p>
+      </div>
+      <div class="fact">
+        <h3>🏠 水量大可以養活多少人？</h3>
+        <p>一戶台灣家庭每個月的平均用電量，大約只需要一個 <b style="--card-color:var(--blue)">0.6 到 1 瓩</b>的小水力發電廠來供應。如果在水稻田的灌溉渠道等流量穩定的地方多蓋幾座微型小水力發電，積沙成塔的電力非常驚人。</p>
+      </div>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat"><span class="num">6大</span><span class="lbl">台灣主要河川流域</span></div>
+      <div class="stat"><span class="num">6GW</span><span class="lbl">全台預估綠能裝置容量（600萬瓩）</span></div>
+      <div class="stat"><span class="num">5MW</span><span class="lbl">全台小水力總發電潛力</span></div>
+    </div>
+
+    <details class="reveal">
+      <summary>點我解密：為什麼灌溉水圳裡也能「偷偷」發電？</summary>
+      <div class="answer">
+        <span class="tag">解密答案</span>
+        因為農業灌溉需要全年穩定放水，這股原本只用來澆灌稻田的水流，其實已經具備了發電需要的「穩定流量」。只要在水圳裡加裝合適的小型水輪機，就能在完全不影響灌溉功能的前提下，順便產生電力，等於是「一水兩用」。
+      </div>
+    </details>
+
+    <blockquote class="cite">📝 <b>科學考據</b>：本段關於小水力定義、身分識別與台灣六大河川蘊藏量之數據，參考自《台灣小水力發電發展現況與展望》。</blockquote>
+  </section>
+
+  <!-- ============ 拼圖二：落差 ============ -->
+  <section class="puzzle puzzle--drop" id="p2">
+    <div class="puzzle-head">
+      <div class="puzzle-icon"><svg class="icon" viewBox="0 0 100 100" style="width:38px;height:38px;"><use href="#icon-mountain"/></svg></div>
+      <div>
+        <div class="puzzle-num">拼圖 02 / 04 · 地形篇</div>
+        <h2 class="puzzle-title">落差：聚集重力加速度的水頭</h2>
+      </div>
+    </div>
+    <p class="puzzle-intro">光有水滴還不夠，水必須從高處往低處衝，這段水位的高度差，在科學上叫做<b style="--card-color:var(--orange)">水頭</b>。落差越大、水流帶來的力量就越強。</p>
+
+    <div class="fact-grid">
+      <div class="fact">
+        <h3>📐 水力坡降與有效水頭</h3>
+        <p>當水在密閉的管道中流動時，管壁會產生摩擦阻力而損失一部分能量。在總落差扣除掉摩擦阻力等損失後，真正可以用來發電的落差叫<b style="--card-color:var(--orange)">有效水頭</b>。工程師會透過觀察<b style="--card-color:var(--orange)">水力坡降圖</b>，來精確計算出管路各節點還有多少壓力可以發電。</p>
+      </div>
+      <div class="fact">
+        <h3>✨ 低落差發電奇蹟</h3>
+        <p>技術上通常將 <b style="--card-color:var(--orange)">15 公尺以下</b> 的發電落差定義為低水頭場址。即使落差不到 2 公尺（如平緩的農田水圳），只要水量夠，採用適合低落差的設備依然能發電。</p>
+      </div>
+      <div class="fact">
+        <h3>🪜 消能變創能</h3>
+        <p>農田水圳中常有為了減緩水流衝擊而設計的階梯落差，這稱作<b style="--card-color:var(--orange)">跌水工</b>，正是建置小水力發電的黃金地形。</p>
+      </div>
+    </div>
+
+    <details class="reveal">
+      <summary>點我解密：落差不到 2 公尺，真的還能發電嗎？</summary>
+      <div class="answer">
+        <span class="tag">解密答案</span>
+        可以！關鍵不在於落差有多「高」，而在於水量夠不夠大。低水頭場址雖然每滴水能貢獻的能量較少，但只要搭配設計上能吃下大流量的水輪機，一樣能穩定發電，這也是農田水圳被視為小水力黃金地形的原因。
+      </div>
+    </details>
+
+    <blockquote class="cite">📝 <b>科學考據</b>：有效水頭、水力坡降圖與低水頭場址之定義，參考自《台灣小水力發電發展現況與展望》。</blockquote>
+  </section>
+
+  <!-- ============ 拼圖三：設備 ============ -->
+  <section class="puzzle puzzle--gear" id="p3">
+    <div class="puzzle-head">
+      <div class="puzzle-icon"><svg class="icon" viewBox="0 0 100 100" style="width:38px;height:38px;"><use href="#icon-turbine"/></svg></div>
+      <div>
+        <div class="puzzle-num">拼圖 03 / 04 · 設備篇</div>
+        <h2 class="puzzle-title">設備：核心創能機械的大組合</h2>
+      </div>
+    </div>
+    <p class="puzzle-intro">有了水和高度差，接下來就要靠鋼鐵設備大顯身手了。一套小水力系統，其實是好幾個零件接力合作的成果。</p>
+
+    <div class="fact-grid">
+      <div class="fact">
+        <h3>⚙️ 電廠大腦與變壓器</h3>
+        <p>小水力的大腦<b style="--card-color:var(--purple)">水輪機</b>負責將水流能量轉換成動能；而負責把動能真正變成電能的則是<b style="--card-color:var(--purple)">發電機</b>。發出來的電會透過<b style="--card-color:var(--purple)">變壓器</b>升高電壓，送入電網。</p>
+      </div>
+      <div class="fact">
+        <h3>🛡️ 除沙雙盾牌</h3>
+        <p>河水裡有很多砂石和枯葉，為了防止它們衝進發電機磨壞精密葉片，前池會裝設<b style="--card-color:var(--purple)">攔污柵</b>阻擋垃圾，進水路則會設計<b style="--card-color:var(--purple)">沉砂池</b>讓泥砂沉澱。</p>
+      </div>
+    </div>
+
+    <h3 style="font-size:1.05rem; margin:26px 0 4px; color:var(--purple);">🎯 量身打造水輪機</h3>
+    <p class="puzzle-intro" style="margin-top:6px;">不同地形要配不同的水輪機，就像不同運動要穿不同的鞋子：</p>
+    <div class="turbine-picker">
+      <div class="turbine-card">
+        <span class="t-name">⛰️ 高落差 · 小水量（山區急流）</span>
+        <p>選用 <b style="--card-color:var(--purple)">佩爾頓式（水斗式）水輪機</b>，靠高速水柱直接沖擊斗狀葉片轉動。</p>
+      </div>
+      <div class="turbine-card">
+        <span class="t-name">🌾 低落差 · 大流量（農田水圳）</span>
+        <p>適合選用 <b style="--card-color:var(--purple)">螺旋式水輪機</b>，葉片上會塗上<b style="--card-color:var(--purple)">鎢碳化物或陶瓷塗層</b>來對抗泥砂磨損。</p>
+      </div>
+    </div>
+
+    <details class="reveal">
+      <summary>點我解密：台灣最長壽的小水力設備在哪裡？</summary>
+      <div class="answer">
+        <span class="tag">解密答案</span>
+        是台中大甲溪的<b style="--card-color:var(--purple)">后里機組</b>！它從 <b style="--card-color:var(--purple)">1911 年</b>運轉至今已經超過 100 年，至今仍持續發電，是不折不扣的「百歲不老傳奇」，最強長壽神獸！
+      </div>
+    </details>
+
+    <blockquote class="cite">📝 <b>科學考據</b>：水輪機分類、抗磨蝕塗層與后里機組運轉紀錄，參考自《台灣小水力發電發展現況與展望》。</blockquote>
+  </section>
+
+  <!-- ============ 拼圖四：生態與政策 ============ -->
+  <section class="puzzle puzzle--eco" id="p4">
+    <div class="puzzle-head">
+      <div class="puzzle-icon"><svg class="icon" viewBox="0 0 100 100" style="width:38px;height:38px;"><use href="#icon-fish"/></svg></div>
+      <div>
+        <div class="puzzle-num">拼圖 04 / 04 · 生態與政策篇</div>
+        <h2 class="puzzle-title">生態與政策：友善大自然的綠色承諾</h2>
+      </div>
+    </div>
+    <p class="puzzle-intro">真正的綠色能源，必須與大自然、在地居民和諧共處，這是小水力發電最後、也最重要的一塊拼圖。</p>
+
+    <div class="fact-grid">
+      <div class="fact">
+        <h3>🐟 小魚的安全</h3>
+        <p>為了不影響河裡魚類的洄游，水力設施旁必須設計友善的<b style="--card-color:var(--green)">魚道（魚梯）</b>。同時需要保留河道維持生命的最低水量——<b style="--card-color:var(--green)">生態基流量</b>。</p>
+      </div>
+      <div class="fact">
+        <h3>🚀 免環評特權與超級加成</h3>
+        <p>只要規模未達 2 萬瓩，且利用既有圳路發電，就享有<b style="--card-color:var(--green)">「免實施環境影響評估」</b>的快速通關特權！蓋在原住民地區可以享有躉購費率 <b style="--card-color:var(--green)">1.01 倍</b>加成，但動工前也必須依法開會取得<b style="--card-color:var(--green)">部落同意</b>；蓋在孤立離島更可享有 <b style="--card-color:var(--green)">1.15 倍</b>加成。</p>
+      </div>
+      <div class="fact">
+        <h3>🪪 綠電身分證與誠信平臺</h3>
+        <p>小水力發電每產生 <b style="--card-color:var(--green)">1,000 度綠電</b>，就可以申請核發一張「再生能源憑證」——電力界的綠電身分證，可以轉售給像台積電這樣需要大量綠電的國際大廠。水利署也推動了<b style="--card-color:var(--green)">小水力發電廉政平臺</b>，讓所有申設進度公開透明，接受全民監督。</p>
+      </div>
+    </div>
+
+    <details class="reveal">
+      <summary>點我解密：為什麼小水力可以「免環評」直接蓋？</summary>
+      <div class="answer">
+        <span class="tag">解密答案</span>
+        因為小水力規模小、又常常利用既有的圳路或管路，不需要新建大型構造物，對環境的擾動遠比大型水庫小得多。不過「免環評」不代表「不用管生態」——魚道與生態基流量等保護措施仍然是必要條件，這樣才能真正做到又快又友善。
+      </div>
+    </details>
+
+    <details class="reveal">
+      <summary>點我解密：為什麼原住民地區和離島能拿到更高的加成？</summary>
+      <div class="answer">
+        <span class="tag">解密答案</span>
+        因為這些地區往往地形偏遠、電網建設成本高，也常是重要生態與文化的所在地。額外的躉購費率加成，是政府用來鼓勵開發者更謹慎地與當地社群溝通、共享綠色能源帶來的收益。
+      </div>
+    </details>
+
+    <blockquote class="cite">📝 <b>科學考據</b>：生態基流量、免環評要件、原住民地區與離島躉購費率加成、再生能源憑證制度，參考自《台灣小水力發電發展現況與展望》及水利署公開資訊。</blockquote>
+  </section>
+
+  <!-- ============ 總結 ============ -->
+  <section>
+    <div class="summary-card">
+      <span class="eyebrow"><span class="dot"></span>拼圖完成</span>
+      <h2 class="puzzle-title" style="margin-top:16px;">四片拼圖，召喚一座電廠</h2>
+      <p class="puzzle-intro" style="max-width:600px; margin-left:auto; margin-right:auto;">
+        穩定的<b style="--card-color:var(--blue)">水滴</b>、足夠的<b style="--card-color:var(--orange)">落差</b>、量身打造的<b style="--card-color:var(--purple)">設備</b>，再加上對<b style="--card-color:var(--green)">生態</b>與在地居民的尊重——這四片拼圖合在一起，就是台灣藏在河流、水圳與水管裡，安靜運轉的綠色魔法。
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="glyphs">
+    <svg class="icon" viewBox="0 0 100 100"><use href="#icon-drop"/></svg>
+    <svg class="icon" viewBox="0 0 100 100"><use href="#icon-mountain"/></svg>
+    <svg class="icon" viewBox="0 0 100 100"><use href="#icon-turbine"/></svg>
+    <svg class="icon" viewBox="0 0 100 100"><use href="#icon-fish"/></svg>
+  </div>
+  全流域解密：水流魔法陣　·　小水力發電科學冒險
+</footer>
+
+</body>
+</html>
